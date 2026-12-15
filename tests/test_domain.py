@@ -113,6 +113,14 @@ class DomainTests(unittest.TestCase):
         with self.assertRaises(PermissionError):
             self.app.update_user("admin", admin_id, {"full_name": "Administrator", "role": "viewer", "active": False})
 
+    def test_report_dates_must_round_trip_as_canonical_iso(self):
+        with self.assertRaisesRegex(ValueError, "YYYY-MM-DD"):
+            self.app.create_report("operator", {"outlet_id": self.outlet, "business_date": "20261215", "shift": "pagi", "items": []})
+        draft = self.app.create_report("operator", {"outlet_id": self.outlet, "business_date": "2026-12-15", "shift": "pagi", "items": []})
+        with self.assertRaisesRegex(ValueError, "YYYY-MM-DD"):
+            self.app.save_draft("operator", draft["id"], {"business_date": "20261216", "items": []})
+        self.assertEqual(self.app.get_report("operator", draft["id"])["business_date"], "2026-12-15")
+
     def test_sqlite_guards_posted_transactions_from_mutation(self):
         report = self.create_posted("2026-12-08", "pagi", [{"kind": "stock_in", "material_id": self.material, "quantity": 1}])
         with self.db.connect() as conn:

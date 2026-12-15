@@ -26,7 +26,7 @@
 - A cancellation reversal must restore material stock without inflating active sales; cover with `test_cancelled_report_reverses_stock_and_is_excluded_from_active_totals`.
 - A viewer/operator must not perform admin-only deletion or approve cancellation; cover with `test_role_permissions_block_forbidden_report_actions`.
 - Same-period reports across outlets/shifts must not leak into filtered summaries; cover with `test_outlet_and_shift_filters_are_isolated`.
-- Exported PDF/XLSX must reflect the same filtered records as the report API; cover with `test_exports_use_report_filters_and_contain_summary`.
+- Exported PDF/XLSX must reflect the same filtered records as the report API; cover with `test_pdf_and_xlsx_exports_apply_outlet_and_shift_filters` and `test_opname_history_and_export_include_filtered_physical_count`.
 
 ---
 

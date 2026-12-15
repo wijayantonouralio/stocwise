@@ -13,6 +13,7 @@ Membangun aplikasi web StockGuard yang bisa dijalankan secara lokal untuk mencat
 - Laporan aktif mengecualikan laporan yang dibatalkan dan laporan reversal. Riwayat audit tetap memuat semua peristiwa tersebut.
 - Filter outlet dan shift berlaku pada aktivitas periode. Saldo awal periode adalah saldo outlet sebelum periode dimulai; saldo akhir terfilter adalah saldo awal ditambah aktivitas dalam filter.
 - Periode mingguan menggunakan ISO week (Senin sampai Minggu) dan menerima tahun ISO.
+- Tanggal laporan disimpan dalam format kanonis `YYYY-MM-DD` agar filter periode tetap berurutan.
 - Peran: admin (semua tindakan dan manajemen pengguna), supervisor (operasional, persetujuan pembatalan), operator (input, posting, permintaan pembatalan), viewer (baca dan ekspor).
 
 ## Pilihan implementasi

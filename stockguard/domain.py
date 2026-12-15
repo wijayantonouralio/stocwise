@@ -24,6 +24,17 @@ def numeric(value):
     return int(value) if value.is_integer() else round(value, 3)
 
 
+def canonical_business_date(value):
+    value = str(value or "")
+    try:
+        parsed = date.fromisoformat(value)
+    except ValueError as exc:
+        raise ValueError("Tanggal laporan harus berformat YYYY-MM-DD") from exc
+    if parsed.isoformat() != value:
+        raise ValueError("Tanggal laporan harus berformat YYYY-MM-DD")
+    return value
+
+
 def hash_password(password, salt=None):
     salt = salt or secrets.token_hex(16)
     derived = hashlib.pbkdf2_hmac("sha256", str(password).encode(), bytes.fromhex(salt), 240000)
@@ -247,12 +258,8 @@ class StockGuard:
     def create_report(self, actor, payload):
         self._require(actor, OPERATORS)
         outlet_id = int(payload.get("outlet_id") or 0)
-        business_date = str(payload.get("business_date") or "")
+        business_date = canonical_business_date(payload.get("business_date"))
         shift = str(payload.get("shift") or "").lower()
-        try:
-            date.fromisoformat(business_date)
-        except ValueError as exc:
-            raise ValueError("Tanggal laporan harus berformat YYYY-MM-DD") from exc
         if shift not in SHIFTS:
             raise ValueError("Shift harus pagi, siang, atau malam")
         items = self._normalize_items(payload.get("items", []))
@@ -320,9 +327,8 @@ class StockGuard:
             if not report or report["status"] != "draft" or (user["role"] not in MANAGERS and report["created_by"] != actor):
                 raise PermissionError("Hanya pemilik atau supervisor/admin yang dapat mengubah draft")
             outlet_id = int(payload.get("outlet_id", report["outlet_id"]))
-            business_date = str(payload.get("business_date", report["business_date"]))
+            business_date = canonical_business_date(payload.get("business_date", report["business_date"]))
             shift = str(payload.get("shift", report["shift"])).lower()
-            date.fromisoformat(business_date)
             if shift not in SHIFTS or not conn.execute("SELECT 1 FROM outlets WHERE id=? AND active=1", (outlet_id,)).fetchone():
                 raise ValueError("Outlet atau shift tidak valid")
             conn.execute("UPDATE reports SET outlet_id=?,business_date=?,shift=?,updated_at=? WHERE id=?", (outlet_id, business_date, shift, timestamp, report_id))
