@@ -103,6 +103,11 @@ button { cursor: pointer; }
 .field input, .field select, .field textarea, .stack-form input, .stack-form select, .reason-field textarea { width: 100%; min-height: 36px; padding: 8px 10px; border: 1px solid #dce7e6; border-radius: 7px; outline: none; color: var(--ink); background: white; font-size: 11px; }
 .field input:focus, .field select:focus, .field textarea:focus, .stack-form input:focus, .reason-field textarea:focus { border-color: #7bb6ae; box-shadow: 0 0 0 3px rgba(23,126,120,.09); }
 .field textarea, .reason-field textarea { resize: vertical; }
+.quantity-control { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px; }
+.quantity-stepper { display: flex; align-items: center; gap: 3px; }
+.quantity-stepper button { width: 27px; min-width: 27px; height: 36px; padding: 0; border: 1px solid #dce7e6; border-radius: 7px; color: #316c68; background: #f7fbfa; font-size: 15px; font-weight: 700; }
+.quantity-stepper button:hover { border-color: #a8ccc5; background: #eaf6f2; }
+.quantity-stepper select { width: 48px; min-height: 36px; padding: 5px 3px; border: 1px solid #dce7e6; border-radius: 7px; color: var(--ink); background: white; font-size: 10px; }
 .stack-form { display: grid; gap: 12px; }
 .stack-form label { display: grid; gap: 6px; }
 .form-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; }
@@ -144,6 +149,8 @@ td strong { color: #25484b; }
 .report-line .field { gap: 4px; }
 .report-line .field label { font-size: 8px; }
 .report-line input, .report-line select { min-height: 31px; padding: 6px 7px; font-size: 10px; }
+.report-line .quantity-stepper button { width: 23px; min-width: 23px; height: 31px; font-size: 13px; }
+.report-line .quantity-stepper select { width: 42px; min-height: 31px; padding: 4px 2px; font-size: 9px; }
 .report-line .remove-line { width: 30px; height: 31px; justify-self: end; border: 1px solid #efdcd8; border-radius: 7px; color: var(--coral); background: white; }
 .line-tools { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; }
 

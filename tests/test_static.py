@@ -54,6 +54,18 @@ class StaticInterfaceTests(unittest.TestCase):
         self.assertIn('data-report-action="delete"', self.js)
         self.assertIn('data-report-action="approve"', self.js)
 
+    def test_quantity_fields_offer_quarter_half_and_three_quarter_adjustments(self):
+        for fraction in ['<option value="0.25">¼</option>', '<option value="0.5">½</option>', '<option value="0.75">¾</option>']:
+            with self.subTest(fraction=fraction):
+                self.assertTrue(fraction in self.js, f"Missing fraction control {fraction}")
+        self.assertTrue('data-quantity-change="-1"' in self.js, "Missing subtract control")
+        self.assertTrue('data-quantity-change="1"' in self.js, "Missing add control")
+        self.assertTrue('data-quantity-step' in self.js, "Missing fraction selector")
+        for input_class in ["item-quantity", "item-counted"]:
+            with self.subTest(input_class=input_class):
+                self.assertTrue(f'class="{input_class}"' in self.js, f"Missing {input_class} adjustment field")
+        self.assertTrue('name="counted_quantity"' in self.js, "Missing standalone stock count field")
+
 
 if __name__ == "__main__":
     unittest.main()

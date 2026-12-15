@@ -40,6 +40,14 @@ function qty(value) {
   return new Intl.NumberFormat("id-ID", { maximumFractionDigits: 3 }).format(Number(value || 0));
 }
 
+function quantityControl(inputMarkup) {
+  return `<div class="quantity-control">${inputMarkup}<div class="quantity-stepper" role="group" aria-label="Tambah atau kurangi jumlah">
+    <button type="button" data-quantity-change="-1" aria-label="Kurangi jumlah">−</button>
+    <select data-quantity-step aria-label="Pilih pecahan jumlah"><option value="0.25">¼</option><option value="0.5">½</option><option value="0.75">¾</option></select>
+    <button type="button" data-quantity-change="1" aria-label="Tambah jumlah">+</button>
+  </div></div>`;
+}
+
 function dateLabel(value) {
   if (!value) return "—";
   const date = new Date(`${value}T00:00:00`);
@@ -395,11 +403,11 @@ function operationForm(view) {
   const shared = `<div class="form-grid"><div class="field"><label>Outlet</label><select name="outlet_id" required>${outletsOptions(state.outlets[0]?.id || "", false)}</select></div><div class="field"><label>Tanggal laporan</label><input name="business_date" type="date" value="${isoToday}" required></div><div class="field"><label>Shift</label><select name="shift" required>${shiftOptions("pagi", false)}</select></div></div>`;
   let fields = "";
   if (config.kind === "stock_in" || config.kind === "usage") {
-    fields = `<div class="form-grid two-col"><div class="field"><label>Material</label><select name="material_id" required>${materialOptions()}</select></div><div class="field"><label>Jumlah</label><input name="quantity" type="number" step="0.001" min="0.001" placeholder="0" required></div></div>`;
+    fields = `<div class="form-grid two-col"><div class="field"><label>Material</label><select name="material_id" required>${materialOptions()}</select></div><div class="field"><label>Jumlah</label>${quantityControl('<input name="quantity" type="number" step="0.001" min="0.001" placeholder="0" required>')}</div></div>`;
   } else if (config.kind === "wrapping_sale") {
-    fields = `<div class="form-grid"><div class="field"><label>Jenis wrapping</label><input name="wrapping_type" placeholder="Glossy, Kraft, Premium" required></div><div class="field"><label>Total koli</label><input name="quantity" type="number" step="0.001" min="0.001" required></div><div class="field"><label>Total penjualan (Rp)</label><input name="amount" type="number" min="0" step="1" required></div><div class="field"><label>Metode pembayaran</label><select name="payment_method"><option value="cash">Tunai</option><option value="transfer">Transfer</option><option value="qris">QRIS</option><option value="debit">Debit</option><option value="lainnya">Lainnya</option></select></div></div>`;
+    fields = `<div class="form-grid"><div class="field"><label>Jenis wrapping</label><input name="wrapping_type" placeholder="Glossy, Kraft, Premium" required></div><div class="field"><label>Total koli</label>${quantityControl('<input name="quantity" type="number" step="0.001" min="0.001" required>')}</div><div class="field"><label>Total penjualan (Rp)</label><input name="amount" type="number" min="0" step="1" required></div><div class="field"><label>Metode pembayaran</label><select name="payment_method"><option value="cash">Tunai</option><option value="transfer">Transfer</option><option value="qris">QRIS</option><option value="debit">Debit</option><option value="lainnya">Lainnya</option></select></div></div>`;
   } else {
-    fields = `<div class="form-grid"><div class="field"><label>Nama accessories</label><input name="product_name" placeholder="Pita, kartu ucapan" required></div><div class="field"><label>Jumlah terjual</label><input name="quantity" type="number" step="0.001" min="0.001" required></div><div class="field"><label>Total penjualan (Rp)</label><input name="amount" type="number" min="0" step="1" required></div><div class="field"><label>Metode pembayaran</label><select name="payment_method"><option value="cash">Tunai</option><option value="transfer">Transfer</option><option value="qris">QRIS</option><option value="debit">Debit</option><option value="lainnya">Lainnya</option></select></div></div>`;
+    fields = `<div class="form-grid"><div class="field"><label>Nama accessories</label><input name="product_name" placeholder="Pita, kartu ucapan" required></div><div class="field"><label>Jumlah terjual</label>${quantityControl('<input name="quantity" type="number" step="0.001" min="0.001" required>')}</div><div class="field"><label>Total penjualan (Rp)</label><input name="amount" type="number" min="0" step="1" required></div><div class="field"><label>Metode pembayaran</label><select name="payment_method"><option value="cash">Tunai</option><option value="transfer">Transfer</option><option value="qris">QRIS</option><option value="debit">Debit</option><option value="lainnya">Lainnya</option></select></div></div>`;
   }
   return `${pageHeading(config.title, config.description, exportButtons(view === "stock-in" || view === "usage" ? "daily" : "daily"))}${!canOperate() ? permissionNotice() : `<section class="card form-card panel"><div class="card-header"><div><h2>Transaksi baru</h2><p>Transaksi akan menjadi aktif setelah dikonfirmasi dan diposting.</p></div></div><form id="${config.form}" class="stack-form">${shared}${fields}<div class="form-actions"><button class="button primary" type="submit">${config.submit}</button></div></form></section>`}`;
 }
@@ -409,10 +417,10 @@ function reportItemsMarkup() {
     <div class="field"><label>Jenis transaksi</label><select class="item-kind"><option value="stock_in" ${item.kind === "stock_in" ? "selected" : ""}>Stok masuk</option><option value="usage" ${item.kind === "usage" ? "selected" : ""}>Pemakaian</option><option value="adjustment" ${item.kind === "adjustment" ? "selected" : ""}>Selisih / opname</option><option value="wrapping_sale" ${item.kind === "wrapping_sale" ? "selected" : ""}>Wrapping</option><option value="accessory_sale" ${item.kind === "accessory_sale" ? "selected" : ""}>Accessories</option></select></div>
     <div class="field"><label>Material (untuk stok)</label><select class="item-material">${materialOptions(item.material_id)}</select></div>
     <div class="field"><label>Produk / wrapping</label><input class="item-name" value="${esc(item.wrapping_type || item.product_name || item.name || "")}" placeholder="Nama item"></div>
-    <div class="field"><label>Jumlah</label><input class="item-quantity" type="number" step="0.001" value="${esc(item.quantity ?? "")}" placeholder="Stok masuk/pakai atau koli"></div>
+    <div class="field"><label>Jumlah</label>${quantityControl(`<input class="item-quantity" type="number" step="0.001" value="${esc(item.quantity ?? "")}" placeholder="Stok masuk/pakai atau koli">`)}</div>
     <div class="field"><label>Nilai (Rp)</label><input class="item-amount" type="number" min="0" step="1" value="${esc(item.amount ?? "")}" placeholder="0"></div>
     <div class="field"><label>Pembayaran</label><select class="item-payment"><option value="cash" ${item.payment_method === "cash" ? "selected" : ""}>Tunai</option><option value="transfer" ${item.payment_method === "transfer" ? "selected" : ""}>Transfer</option><option value="qris" ${item.payment_method === "qris" ? "selected" : ""}>QRIS</option><option value="debit" ${item.payment_method === "debit" ? "selected" : ""}>Debit</option><option value="lainnya" ${item.payment_method === "lainnya" ? "selected" : ""}>Lainnya</option></select></div>
-    <div class="field"><label>Stok fisik opname</label><input class="item-counted" type="number" min="0" step="0.001" value="${esc(item.counted_quantity ?? "")}" placeholder="Opsional"></div>
+    <div class="field"><label>Stok fisik opname</label>${quantityControl(`<input class="item-counted" type="number" min="0" step="0.001" value="${esc(item.counted_quantity ?? "")}" placeholder="Opsional">`)}</div>
     <button class="remove-line" type="button" data-remove-line="${index}" aria-label="Hapus baris">×</button>
   </div>`).join("");
 }
@@ -457,7 +465,7 @@ async function renderOpname() {
   const opnameRows = await api(`/api/opname?${params.toString()}`);
   page.innerHTML = `${pageHeading("Stock Opname", "Catat jumlah fisik. StockGuard menghitung selisih terhadap saldo sistem.", exportButtons("opname"))}
     <form id="opname-filter" class="card filter-card"><div class="field"><label>Dari tanggal</label><input name="start" type="date" value="${filter.start}"></div><div class="field"><label>Sampai tanggal</label><input name="end" type="date" value="${filter.end}"></div><div class="field"><label>Outlet</label><select name="outlet">${outletsOptions(filter.outlet)}</select></div><div class="field"><label>Shift</label><select name="shift">${shiftOptions(filter.shift)}</select></div><button class="button primary">Tampilkan hasil</button></form>
-    ${canOperate() ? `<section class="card form-card panel"><div class="card-header"><div><h2>Catat hasil opname</h2><p>Hasil fisik dan selisih disimpan sebagai transaksi penyesuaian yang dapat diaudit.</p></div></div><form id="opname-form" class="stack-form"><div class="form-grid"><div class="field"><label>Outlet</label><select name="outlet_id" required>${outletsOptions(filter.outlet || (state.outlets[0]?.id || ""), false)}</select></div><div class="field"><label>Tanggal opname</label><input name="business_date" type="date" value="${isoToday}" required></div><div class="field"><label>Shift</label><select name="shift" required>${shiftOptions("pagi", false)}</select></div></div><div class="form-grid two-col"><div class="field"><label>Material</label><select name="material_id" required>${materialOptions()}</select></div><div class="field"><label>Jumlah fisik hasil hitung</label><input name="counted_quantity" type="number" min="0" step="0.001" required></div></div><div class="form-actions"><button class="button primary" type="submit">Simpan hasil opname</button></div></form></section>` : permissionNotice()}
+    ${canOperate() ? `<section class="card form-card panel"><div class="card-header"><div><h2>Catat hasil opname</h2><p>Hasil fisik dan selisih disimpan sebagai transaksi penyesuaian yang dapat diaudit.</p></div></div><form id="opname-form" class="stack-form"><div class="form-grid"><div class="field"><label>Outlet</label><select name="outlet_id" required>${outletsOptions(filter.outlet || (state.outlets[0]?.id || ""), false)}</select></div><div class="field"><label>Tanggal opname</label><input name="business_date" type="date" value="${isoToday}" required></div><div class="field"><label>Shift</label><select name="shift" required>${shiftOptions("pagi", false)}</select></div></div><div class="form-grid two-col"><div class="field"><label>Material</label><select name="material_id" required>${materialOptions()}</select></div><div class="field"><label>Jumlah fisik hasil hitung</label>${quantityControl('<input name="counted_quantity" type="number" min="0" step="0.001" required>')}</div></div><div class="form-actions"><button class="button primary" type="submit">Simpan hasil opname</button></div></form></section>` : permissionNotice()}
     <section class="card panel"><div class="card-header"><div><h2>Riwayat hasil opname</h2><p>${opnameRows.length} hasil hitung pada filter aktif.</p></div></div>${opnameRows.length ? `<div class="table-wrap"><table><thead><tr><th>Tanggal</th><th>Outlet</th><th>Shift</th><th>Material</th><th>Stok fisik</th><th>Selisih</th><th>Pembuat</th></tr></thead><tbody>${opnameRows.map((row) => `<tr><td>${dateLabel(row.business_date)}</td><td>${esc(row.outlet_name)}</td><td>${esc(row.shift)}</td><td><strong>${esc(row.material_name)}</strong></td><td class="number">${qty(row.counted_quantity)} ${esc(row.material_unit)}</td><td class="number">${qty(row.quantity)} ${esc(row.material_unit)}</td><td>${esc(row.created_by)}</td></tr>`).join("")}</tbody></table></div>` : `<div class="empty-state">Belum ada hasil opname pada filter ini.</div>`}</section>
     <section class="card panel"><div class="card-header"><div><h2>Saldo sistem saat ini</h2><p>Gunakan sebagai pembanding hasil hitung fisik.</p></div></div>${materialTable(rows, false)}</section>`;
 }
@@ -774,6 +782,23 @@ async function renderHistoryResults(reports) {
 document.addEventListener("submit", (event) => { handleSubmit(event); });
 
 document.addEventListener("click", async (event) => {
+  const quantityChange = event.target.closest("[data-quantity-change]");
+  if (quantityChange) {
+    const control = quantityChange.closest(".quantity-control");
+    const input = $("input", control);
+    const increment = Number($("[data-quantity-step]", control).value);
+    const direction = Number(quantityChange.dataset.quantityChange);
+    const current = Number(input.value || 0);
+    const row = input.closest(".report-line");
+    const allowNegative = row && $(".item-kind", row).value === "adjustment";
+    let next = Math.round((current + direction * increment) * 1000) / 1000;
+    if (!allowNegative) next = Math.max(0, next);
+    const allowZero = input.min === "0" || input.name === "counted_quantity" || input.classList.contains("item-counted");
+    input.value = next === 0 && !allowZero ? "" : String(next);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+    return;
+  }
   const nav = event.target.closest("[data-view]");
   if (nav) { state.view = nav.dataset.view; if (state.view === "daily" && !state.editingReport) state.dailyDate = isoToday; await render(); return; }
   const exportButton = event.target.closest("[data-export]");

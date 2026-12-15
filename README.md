@@ -28,6 +28,7 @@ Variabel `STOCKGUARD_DB`, `STOCKGUARD_HOST`, dan `STOCKGUARD_PORT` dapat digunak
 ## Fitur
 
 - Catat barang masuk, pemakaian, penjualan wrapping, penjualan accessories, dan stock opname sebagai transaksi pada laporan harian.
+- Kolom jumlah menyediakan kontrol `−` dan `+` dengan langkah ¼, ½, atau ¾; kuantitas pecahan tetap disimpan dan dihitung dalam rekap.
 - Draft laporan dapat diedit. Posting mengunci transaksi; transaksi yang diposting dilindungi oleh aturan layanan dan trigger SQLite.
 - Pembatalan laporan yang sudah diposting memerlukan permintaan dan persetujuan supervisor/admin. Persetujuan membuat reversal dan menyimpan audit, tanpa menghapus transaksi awal.
 - Draft dapat dihapus setelah konfirmasi dengan alasan. Audit menyimpan pelaku, waktu, dan alasan.

@@ -59,6 +59,18 @@ class DomainTests(unittest.TestCase):
         self.assertEqual(summary["totals"]["wrapping_koli"]["Glossy"], 3)
         self.assertEqual(summary["materials"][0]["ending"], 10)
 
+    def test_fractional_quantities_are_preserved_in_stock_and_sales_totals(self):
+        self.create_posted("2026-12-08", "pagi", [
+            {"kind": "stock_in", "material_id": self.material, "quantity": 1.25},
+            {"kind": "usage", "material_id": self.material, "quantity": 0.75},
+            {"kind": "wrapping_sale", "wrapping_type": "Kraft", "quantity": 0.25, "amount": 12500, "payment_method": "cash"},
+        ])
+        summary = self.app.summary("weekly", {"year": 2026, "week": 50}, outlet_id=self.outlet)
+        self.assertEqual(summary["totals"]["stock_in"], 1.25)
+        self.assertEqual(summary["totals"]["usage"], 0.75)
+        self.assertEqual(summary["totals"]["wrapping_koli"]["Kraft"], 0.25)
+        self.assertEqual(summary["materials"][0]["ending"], 0.5)
+
     def test_outlet_and_shift_filters_are_isolated(self):
         other_outlet = self.app.create_outlet("Outlet Kedua", actor="admin")["id"]
         self.create_posted("2026-12-08", "pagi", [{"kind": "stock_in", "material_id": self.material, "quantity": 4}], outlet_id=self.outlet)
