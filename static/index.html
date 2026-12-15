@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#12343b">
+  <title>StockGuard — Kontrol Stok</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <section id="login-screen" class="login-screen">
+    <div class="login-card">
+      <div class="brand-mark">SG</div>
+      <p class="eyebrow">OPERASIONAL PERSEDIAAN</p>
+      <h1>StockGuard</h1>
+      <p class="muted">Masuk untuk mengelola stok, penjualan, dan laporan outlet.</p>
+      <form id="login-form" class="stack-form">
+        <label>Username<input name="username" autocomplete="username" required autofocus></label>
+        <label>Kata sandi<input name="password" type="password" autocomplete="current-password" required></label>
+        <button class="button primary full" type="submit">Masuk ke StockGuard</button>
+      </form>
+      <p id="login-error" class="form-error" role="alert"></p>
+      <p class="login-note">Aplikasi lokal · Data tersimpan pada basis data StockGuard</p>
+    </div>
+  </section>
+
+  <div id="app-shell" class="app-shell" hidden>
+    <aside class="sidebar">
+      <a class="brand" href="#dashboard" aria-label="StockGuard Dashboard">
+        <span class="brand-mark small">SG</span>
+        <span><b>StockGuard</b><small>INVENTORY CONTROL</small></span>
+      </a>
+      <div class="nav-caption">MENU UTAMA</div>
+      <nav id="main-nav" aria-label="Navigasi utama">
+        <button data-view="dashboard"><span>◫</span>Dashboard</button>
+        <button data-view="materials"><span>▤</span>Data Material</button>
+        <button data-view="stock-in"><span>↓</span>Stok Masuk</button>
+        <button data-view="usage"><span>↗</span>Pemakaian Barang</button>
+        <button data-view="wrapping"><span>◇</span>Penjualan Wrapping</button>
+        <button data-view="accessories"><span>◈</span>Penjualan Accessories</button>
+        <button data-view="daily"><span>▣</span>Laporan Harian</button>
+        <button data-view="weekly"><span>▦</span>Rekap Mingguan</button>
+        <button data-view="monthly"><span>▥</span>Rekap Bulanan</button>
+        <button data-view="opname"><span>⌗</span>Stock Opname</button>
+        <button data-view="audit"><span>◉</span>Audit Selisih</button>
+        <button data-view="history"><span>↻</span>Riwayat Transaksi</button>
+        <button data-view="users"><span>♙</span>Manajemen Pengguna</button>
+        <button data-view="settings"><span>⚙</span>Pengaturan</button>
+      </nav>
+      <div class="sidebar-footer"><span class="status-dot"></span>Data tersimpan lokal</div>
+    </aside>
+
+    <main class="workspace">
+      <header class="topbar">
+        <div class="mobile-brand"><span class="brand-mark small">SG</span><b>StockGuard</b></div>
+        <div class="topbar-spacer"></div>
+        <div class="user-chip"><span class="avatar" id="user-avatar">A</span><span><b id="user-name">Pengguna</b><small id="user-role">Operator</small></span></div>
+        <button class="icon-button" id="logout-button" title="Keluar" aria-label="Keluar">↪</button>
+      </header>
+      <section class="page-wrap">
+        <div id="page-content"></div>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="confirm-dialog" class="confirm-dialog">
+    <form method="dialog" id="confirm-form">
+      <div class="dialog-icon">!</div>
+      <p class="eyebrow">KONFIRMASI TINDAKAN</p>
+      <h2 id="confirm-title">Konfirmasi</h2>
+      <p id="confirm-message" class="muted">Apakah Anda yakin?</p>
+      <label id="confirm-reason-wrap" class="reason-field" hidden>Alasan tindakan<textarea id="confirm-reason" rows="3" placeholder="Tuliskan alasan untuk audit" required></textarea></label>
+      <div class="dialog-actions">
+        <button type="button" class="button secondary" id="confirm-back">Kembali</button>
+        <button type="button" class="button danger" id="confirm-accept">Lanjutkan</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

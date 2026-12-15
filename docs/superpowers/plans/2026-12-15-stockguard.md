@@ -84,11 +84,11 @@
 - Navigation renders all 14 requested menu entries. Report pages provide period/outlet/shift filters, summaries, material table, audit list, charts, and PDF/print/Excel controls.
 - Operational pages provide material, stock-in, usage, wrapping/accessory sales, daily report, stock opname, user, and settings workflows.
 
-- [ ] **Step 1: Write failing static interface checks** for all navigation entries, report filters, export options, confirmation prompts, and chart canvases.
-- [ ] **Step 2: Run `python3 -m unittest tests.test_static -v`** and confirm the frontend files are missing.
-- [ ] **Step 3: Implement responsive Indonesian-language SPA** with role-aware actions, daily/weekly/monthly report views, transaction forms, chart rendering, and confirmation dialogs.
-- [ ] **Step 4: Run `python3 -m unittest tests.test_static -v`** and confirm the checks pass.
-- [ ] **Step 5: Commit** as `build StockGuard operations and reports UI`.
+- [x] **Step 1: Write failing static interface checks** for all navigation entries, report filters, export options, confirmation prompts, and chart canvases.
+- [x] **Step 2: Run `python3 -m unittest tests.test_static -v`** and confirm the frontend files are missing.
+- [x] **Step 3: Implement responsive Indonesian-language SPA** with role-aware actions, daily/weekly/monthly report views, transaction forms, chart rendering, and confirmation dialogs.
+- [x] **Step 4: Run `python3 -m unittest tests.test_static -v`** and confirm the checks pass.
+- [x] **Step 5: Commit** as `build StockGuard operations and reports UI`.
 
 ### Task 4: End-to-end regression and run documentation
 
