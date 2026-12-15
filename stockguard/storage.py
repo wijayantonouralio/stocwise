@@ -55,6 +55,7 @@ CREATE TABLE IF NOT EXISTS transactions (
     payment_method TEXT NOT NULL DEFAULT '',
     product_name TEXT NOT NULL DEFAULT '',
     wrapping_type TEXT NOT NULL DEFAULT '',
+    counted_quantity REAL,
     ref_transaction_id INTEGER REFERENCES transactions(id),
     created_at TEXT NOT NULL
 );
@@ -105,6 +106,14 @@ BEGIN SELECT RAISE(ABORT, 'invalid report status transition'); END;
 """
 
 
+class ClosingConnection(sqlite3.Connection):
+    def __exit__(self, exc_type, exc, traceback):
+        try:
+            return super().__exit__(exc_type, exc, traceback)
+        finally:
+            self.close()
+
+
 class Database:
     def __init__(self, path):
         self.path = str(path)
@@ -112,7 +121,7 @@ class Database:
             Path(self.path).expanduser().resolve().parent.mkdir(parents=True, exist_ok=True)
 
     def connect(self):
-        conn = sqlite3.connect(self.path, timeout=15)
+        conn = sqlite3.connect(self.path, timeout=15, factory=ClosingConnection)
         conn.row_factory = sqlite3.Row
         conn.execute("PRAGMA foreign_keys = ON")
         conn.execute("PRAGMA busy_timeout = 15000")

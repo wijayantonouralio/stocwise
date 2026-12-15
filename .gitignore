@@ -1,0 +1,6 @@
+__pycache__/
+*.py[cod]
+stockguard.db
+stockguard.db-shm
+stockguard.db-wal
+.superpowers/

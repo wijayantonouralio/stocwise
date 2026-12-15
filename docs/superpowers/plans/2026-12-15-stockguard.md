@@ -64,11 +64,11 @@
 - Produces `render_pdf(title, outlet, period, shift, creator, generated_at, rows, summary)` and `render_xlsx(title, rows, summary)` returning bytes.
 - Uses authenticated role from session; export routes call the same `StockGuard.summary` used by UI.
 
-- [ ] **Step 1: Write failing API/export tests** for login/session, report CRUD/post/cancel permissions, JSON summaries, filtered PDF, and valid XLSX ZIP contents.
-- [ ] **Step 2: Run `python3 -m unittest tests.test_http tests.test_exports -v`** and confirm missing API/export behavior fails.
-- [ ] **Step 3: Implement HTTP routing, session auth, role checks, PDF generation, and XLSX generation** with standard-library modules only.
-- [ ] **Step 4: Run `python3 -m unittest tests.test_http tests.test_exports -v`** and confirm they pass.
-- [ ] **Step 5: Commit** as `add authenticated API and report exports`.
+- [x] **Step 1: Write failing API/export tests** for login/session, report CRUD/post/cancel permissions, JSON summaries, filtered PDF, and valid XLSX ZIP contents.
+- [x] **Step 2: Run `python3 -m unittest tests.test_http tests.test_exports -v`** and confirm missing API/export behavior fails.
+- [x] **Step 3: Implement HTTP routing, session auth, role checks, PDF generation, and XLSX generation** with standard-library modules only.
+- [x] **Step 4: Run `python3 -m unittest tests.test_http tests.test_exports -v`** and confirm they pass.
+- [x] **Step 5: Commit** as `add authenticated API and report exports`.
 
 ### Task 3: Operational and reporting interface
 

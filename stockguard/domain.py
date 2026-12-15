@@ -1,6 +1,6 @@
 """Business rules and transaction-based reporting for StockGuard."""
 
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 import hashlib
 import hmac
 import json
@@ -91,6 +91,22 @@ class StockGuard:
                 return None
             return {"username": row["username"], "full_name": row["full_name"], "role": row["role"]}
 
+    def session_profile(self, username):
+        with self.db.connect() as conn:
+            row = conn.execute("SELECT username,full_name,role FROM users WHERE username=? AND active=1", (username,)).fetchone()
+            return dict(row) if row else None
+
+    def change_password(self, actor, current_password, new_password):
+        if len(str(new_password)) < 8:
+            return False
+        with self.db.connect() as conn:
+            row = conn.execute("SELECT * FROM users WHERE username=? AND active=1", (actor,)).fetchone()
+            if not row or not verify_password(current_password, row["password_hash"]):
+                return False
+            conn.execute("UPDATE users SET password_hash=? WHERE id=?", (hash_password(new_password), row["id"]))
+            self._audit(conn, "user", row["id"], None, "", self.today(), "user.password_changed", actor)
+        return True
+
     def create_user(self, username, full_name, role, password, actor="admin"):
         self._require(actor, {"admin"})
         username = str(username).strip()
@@ -101,6 +117,8 @@ class StockGuard:
                 "INSERT INTO users(username,full_name,role,password_hash,created_at) VALUES (?,?,?,?,?)",
                 (username, str(full_name).strip() or username, role, hash_password(password), now_text()),
             )
+            user_id = conn.execute("SELECT id FROM users WHERE username=?", (username,)).fetchone()["id"]
+            self._audit(conn, "user", user_id, None, "", self.today(), "user.created", actor, details={"username": username, "role": role})
         return next(user for user in self.users(actor) if user["username"] == username)
 
     def users(self, actor):
@@ -114,6 +132,16 @@ class StockGuard:
         if role not in ROLES:
             raise ValueError("Peran tidak valid")
         with self.db.connect() as conn:
+            existing = conn.execute("SELECT username,role,active FROM users WHERE id=?", (user_id,)).fetchone()
+            if not existing:
+                raise ValueError("Pengguna tidak ditemukan")
+            active = bool(values.get("active", True))
+            if existing["username"] == actor and (role != "admin" or not active):
+                raise PermissionError("Admin tidak dapat menurunkan atau menonaktifkan akun sendiri")
+            if existing["role"] == "admin" and existing["active"] and (role != "admin" or not active):
+                admin_count = conn.execute("SELECT COUNT(*) FROM users WHERE role='admin' AND active=1").fetchone()[0]
+                if admin_count <= 1:
+                    raise PermissionError("StockGuard harus memiliki minimal satu admin aktif")
             conn.execute("UPDATE users SET full_name=?, role=?, active=? WHERE id=?", (values.get("full_name", ""), role, int(bool(values.get("active", True))), user_id))
             if values.get("password"):
                 if len(values["password"]) < 8:
@@ -122,6 +150,7 @@ class StockGuard:
             row = conn.execute("SELECT id,username,full_name,role,active,created_at FROM users WHERE id=?", (user_id,)).fetchone()
             if not row:
                 raise ValueError("Pengguna tidak ditemukan")
+            self._audit(conn, "user", user_id, None, "", self.today(), "user.updated", actor, details={"role": role, "active": bool(row["active"])})
             return dict(row)
 
     def outlets(self):
@@ -135,6 +164,7 @@ class StockGuard:
             raise ValueError("Nama outlet wajib diisi")
         with self.db.connect() as conn:
             cur = conn.execute("INSERT INTO outlets(name) VALUES (?)", (name,))
+            self._audit(conn, "outlet", cur.lastrowid, cur.lastrowid, "", self.today(), "outlet.created", actor)
             return {"id": cur.lastrowid, "name": name, "active": 1}
 
     def materials(self):
@@ -147,6 +177,7 @@ class StockGuard:
             raise ValueError("Kode, nama, dan satuan material wajib diisi")
         with self.db.connect() as conn:
             cur = conn.execute("INSERT INTO materials(code,name,unit) VALUES (?,?,?)", (code.strip(), name.strip(), unit.strip()))
+            self._audit(conn, "material", cur.lastrowid, None, "", self.today(), "material.created", actor, details={"code": code.strip(), "name": name.strip(), "unit": unit.strip()})
             return dict(conn.execute("SELECT id,code,name,unit,active FROM materials WHERE id=?", (cur.lastrowid,)).fetchone())
 
     def update_material(self, actor, material_id, values):
@@ -156,6 +187,7 @@ class StockGuard:
             row = conn.execute("SELECT id,code,name,unit,active FROM materials WHERE id=?", (material_id,)).fetchone()
             if not row:
                 raise ValueError("Material tidak ditemukan")
+            self._audit(conn, "material", material_id, None, "", self.today(), "material.updated", actor, details={"code": row["code"], "name": row["name"], "unit": row["unit"]})
             return dict(row)
 
     def _audit(self, conn, entity_type, entity_id, outlet_id, shift, event_date, action, actor, reason="", details=None):
@@ -174,8 +206,10 @@ class StockGuard:
                 raise ValueError("Jenis transaksi tidak dikenal")
             quantity = float(item.get("quantity", 0) or 0)
             amount = int(item.get("amount", 0) or 0)
+            counted_quantity = item.get("counted_quantity")
+            counted_quantity = float(counted_quantity) if counted_quantity not in (None, "") else None
             if kind == "adjustment":
-                if quantity == 0:
+                if quantity == 0 and counted_quantity is None:
                     raise ValueError("Selisih stok tidak boleh nol")
             elif quantity <= 0:
                 raise ValueError("Jumlah transaksi harus lebih besar dari nol")
@@ -196,6 +230,7 @@ class StockGuard:
                 "payment_method": str(item.get("payment_method", "") or "").strip().lower(),
                 "product_name": str(item.get("product_name", "") or "").strip(),
                 "wrapping_type": str(item.get("wrapping_type", "") or "").strip(),
+                "counted_quantity": counted_quantity,
             })
         return normalized
 
@@ -205,8 +240,8 @@ class StockGuard:
             if item["material_id"] and not conn.execute("SELECT 1 FROM materials WHERE id=? AND active=1", (item["material_id"],)).fetchone():
                 raise ValueError("Material tidak ditemukan atau tidak aktif")
             conn.execute(
-                "INSERT INTO transactions(report_id,kind,material_id,quantity,amount,payment_method,product_name,wrapping_type,created_at) VALUES (?,?,?,?,?,?,?,?,?)",
-                (report_id, item["kind"], item["material_id"], item["quantity"], item["amount"], item["payment_method"], item["product_name"], item["wrapping_type"], created_at),
+                "INSERT INTO transactions(report_id,kind,material_id,quantity,amount,payment_method,product_name,wrapping_type,counted_quantity,created_at) VALUES (?,?,?,?,?,?,?,?,?,?)",
+                (report_id, item["kind"], item["material_id"], item["quantity"], item["amount"], item["payment_method"], item["product_name"], item["wrapping_type"], item["counted_quantity"], created_at),
             )
 
     def create_report(self, actor, payload):
@@ -304,9 +339,17 @@ class StockGuard:
                 raise PermissionError("Hanya laporan draft yang dapat diposting")
             if report["created_by"] != actor and self._user(actor, conn)["role"] not in MANAGERS:
                 raise PermissionError("Hanya pembuat draft atau supervisor/admin yang dapat memposting")
+            items = [dict(row) for row in conn.execute("SELECT kind,quantity,amount FROM transactions WHERE report_id=?", (report_id,))]
             timestamp = now_text()
             conn.execute("UPDATE reports SET status='posted',posted_at=?,updated_at=? WHERE id=?", (timestamp, timestamp, report_id))
-            self._audit(conn, "report", report_id, report["outlet_id"], report["shift"], report["business_date"], "report.posted", actor)
+            adjustments = [item for item in items if item["kind"] == "adjustment" and item["quantity"]]
+            details = {
+                "item_count": len(items),
+                "adjustment_count": len(adjustments),
+                "variance": numeric(sum(item["quantity"] for item in adjustments)),
+                "sales": sum(item["amount"] for item in items if item["kind"] in {"wrapping_sale", "accessory_sale"}),
+            }
+            self._audit(conn, "report", report_id, report["outlet_id"], report["shift"], report["business_date"], "report.posted", actor, details=details)
         return self.get_report(actor, report_id)
 
     def delete_draft(self, actor, report_id, reason):
@@ -365,8 +408,8 @@ class StockGuard:
                 else:
                     kind, quantity = "reversal_sale", -item["quantity"]
                 conn.execute(
-                    "INSERT INTO transactions(report_id,kind,material_id,quantity,amount,payment_method,product_name,wrapping_type,ref_transaction_id,created_at) VALUES (?,?,?,?,?,?,?,?,?,?)",
-                    (reversal_id, kind, item["material_id"], quantity, -item["amount"], item["payment_method"], item["product_name"], item["wrapping_type"], item["id"], timestamp),
+                    "INSERT INTO transactions(report_id,kind,material_id,quantity,amount,payment_method,product_name,wrapping_type,counted_quantity,ref_transaction_id,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                    (reversal_id, kind, item["material_id"], quantity, -item["amount"], item["payment_method"], item["product_name"], item["wrapping_type"], item["counted_quantity"], item["id"], timestamp),
                 )
             conn.execute("UPDATE reports SET status='posted',posted_at=?,updated_at=? WHERE id=?", (timestamp, timestamp, reversal_id))
             conn.execute(
@@ -385,7 +428,8 @@ class StockGuard:
         elif kind == "monthly":
             year, month = int(period["year"]), int(period["month"])
             start = date(year, month, 1)
-            end = date(year + (month == 12), 1 if month == 12 else month + 1, 1).fromordinal(date(year + (month == 12), 1 if month == 12 else month + 1, 1).toordinal() - 1)
+            next_month = date(year + 1, 1, 1) if month == 12 else date(year, month + 1, 1)
+            end = next_month - timedelta(days=1)
         elif kind == "daily":
             start = end = date.fromisoformat(str(period.get("date") or period.get("day")))
         else:
@@ -454,9 +498,10 @@ class StockGuard:
                 if row["material_id"] in per_material:
                     per_material[row["material_id"]]["used"] += row["quantity"]
             elif kind == "adjustment":
-                totals["variance"] += row["quantity"]
-                totals["discrepancy_events"] += 1
-                sales_by_day[day]["variance"] += row["quantity"]
+                if row["quantity"]:
+                    totals["variance"] += row["quantity"]
+                    totals["discrepancy_events"] += 1
+                    sales_by_day[day]["variance"] += row["quantity"]
                 if row["material_id"] in per_material:
                     per_material[row["material_id"]]["variance"] += row["quantity"]
             elif kind in {"wrapping_sale", "accessory_sale"}:
@@ -495,6 +540,9 @@ class StockGuard:
                 per_material[row["material_id"]]["variance"] += delta
                 totals["variance"] += delta
                 totals["discrepancy_events"] += 1
+                day = row["business_date"]
+                sales_by_day.setdefault(day, {"date": day, "sales": 0, "usage": 0, "stock_in": 0, "stock_out": 0, "variance": 0})
+                sales_by_day[day]["variance"] += delta
             elif row["kind"] == "adjustment":
                 # Adjustments from active rows were added above; ending is ledger-based.
                 pass
@@ -562,3 +610,62 @@ class StockGuard:
         self._require(actor, OPERATORS | {"viewer"})
         summary = self.summary("daily", {"date": self.today()}, outlet_id=outlet_id)
         return summary["materials"]
+
+    def opname_history(self, actor, start=None, end=None, outlet_id=None, shift=None):
+        self._require(actor, OPERATORS | {"viewer"})
+        clauses = ["r.status='posted'", "r.is_reversal=0", "t.kind='adjustment'", "t.counted_quantity IS NOT NULL"]
+        params = []
+        if start:
+            date.fromisoformat(str(start))
+            clauses.append("r.business_date>=?")
+            params.append(str(start))
+        if end:
+            date.fromisoformat(str(end))
+            clauses.append("r.business_date<=?")
+            params.append(str(end))
+        if outlet_id not in (None, "", "all"):
+            clauses.append("r.outlet_id=?")
+            params.append(int(outlet_id))
+        if shift not in (None, "", "all"):
+            clauses.append("r.shift=?")
+            params.append(str(shift))
+        with self.db.connect() as conn:
+            rows = conn.execute(
+                "SELECT t.id,t.report_id,t.material_id,m.name AS material_name,m.unit AS material_unit,t.quantity,t.counted_quantity,"
+                "r.outlet_id,o.name AS outlet_name,r.business_date,r.shift,r.created_by "
+                "FROM transactions t JOIN reports r ON r.id=t.report_id JOIN materials m ON m.id=t.material_id JOIN outlets o ON o.id=r.outlet_id WHERE "
+                + " AND ".join(clauses) + " ORDER BY r.business_date DESC,t.id DESC",
+                params,
+            )
+            return [{key: numeric(value) if key in {"quantity", "counted_quantity"} and value is not None else value for key, value in dict(row).items()} for row in rows]
+
+    def transaction_history(self, actor, filters=None):
+        self._require(actor, OPERATORS | {"viewer"})
+        filters = filters or {}
+        clauses, params = [], []
+        for key, column in [("outlet_id", "r.outlet_id"), ("shift", "r.shift"), ("start", "r.business_date >="), ("end", "r.business_date <=")]:
+            value = filters.get(key)
+            if value not in (None, "", "all"):
+                if key in {"start", "end"}:
+                    date.fromisoformat(str(value))
+                operator = "=" if key in {"outlet_id", "shift"} else ""
+                clauses.append(f"{column}{operator}?")
+                params.append(int(value) if key == "outlet_id" else str(value))
+        where = " WHERE " + " AND ".join(clauses) if clauses else ""
+        with self.db.connect() as conn:
+            rows = conn.execute(
+                "SELECT t.id AS transaction_id,t.report_id,t.kind,t.material_id,m.name AS material_name,m.unit AS material_unit,"
+                "t.quantity,t.counted_quantity,t.amount,t.payment_method,t.product_name,t.wrapping_type,t.ref_transaction_id,"
+                "r.outlet_id,o.name AS outlet_name,r.business_date,r.shift,r.status AS report_status,r.is_reversal,r.created_by "
+                "FROM transactions t JOIN reports r ON r.id=t.report_id JOIN outlets o ON o.id=r.outlet_id "
+                "LEFT JOIN materials m ON m.id=t.material_id" + where + " ORDER BY r.business_date DESC,t.id DESC LIMIT 2000",
+                params,
+            )
+            result = []
+            for row in rows:
+                item = dict(row)
+                for key in ("quantity", "counted_quantity"):
+                    if item[key] is not None:
+                        item[key] = numeric(item[key])
+                result.append(item)
+            return result
