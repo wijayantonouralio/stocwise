@@ -103,11 +103,11 @@
 - `python3 server.py` starts the app on `127.0.0.1:8000`, creates `stockguard.db`, and documents the initial admin credentials and password override.
 - Regression tests exercise daily posting through weekly/monthly reporting, cancellation/reversal, role checks, and matching filtered exports.
 
-- [ ] **Step 1: Write end-to-end regression tests** for date scoping, no double counting, reversal accounting, access control, and matching exports.
-- [ ] **Step 2: Run `python3 -m unittest discover -s tests -v`** and confirm the new workflow test fails if any stage is missing.
-- [ ] **Step 3: Complete README run/setup instructions** and fix any regression exposed by the workflow.
-- [ ] **Step 4: Run `python3 -m unittest discover -s tests -v`** and confirm the full suite passes.
-- [ ] **Step 5: Commit** as `document and verify StockGuard workflows`.
+- [x] **Step 1: Write end-to-end regression tests** for date scoping, no double counting, reversal accounting, access control, and matching exports.
+- [x] **Step 2: Run `python3 -m unittest discover -s tests -v`** and confirm the new workflow test fails if any stage is missing.
+- [x] **Step 3: Complete README run/setup instructions** and fix any regression exposed by the workflow.
+- [x] **Step 4: Run `python3 -m unittest discover -s tests -v`** and confirm the full suite passes.
+- [x] **Step 5: Commit** as `document and verify StockGuard workflows`.
 
 ## Closing Verification
 
