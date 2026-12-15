@@ -22,6 +22,12 @@ class StaticInterfaceTests(unittest.TestCase):
             with self.subTest(label=label):
                 self.assertIn(label, self.html)
 
+    def test_styles_and_script_use_paths_relative_to_static_directory(self):
+        self.assertIn('href="styles.css"', self.html)
+        self.assertIn('src="app.js"', self.html)
+        self.assertNotIn('href="/styles.css"', self.html)
+        self.assertNotIn('src="/app.js"', self.html)
+
     def test_weekly_monthly_filters_export_controls_and_charts_exist(self):
         for selector in ["weekly-week", "weekly-year", "weekly-outlet", "weekly-shift", "monthly-month", "monthly-year", "monthly-outlet", "monthly-shift"]:
             with self.subTest(selector=selector):
