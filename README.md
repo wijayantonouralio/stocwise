@@ -47,9 +47,9 @@ node --check static/app.js
 
 ## Deploy publik
 
-`render.yaml` menyiapkan Stockwise sebagai web service Python di region Singapore dengan SQLite pada persistent disk. Saat membuat Blueprint di Render, isi `STOCKGUARD_ADMIN_PASSWORD` dengan kata sandi awal minimal 12 karakter. Nilainya disimpan sebagai secret dan hanya dipakai saat database pertama kali dibuat.
+`render.yaml` menyiapkan Stockwise sebagai web service Python gratis di region Singapore. Saat membuat Blueprint di Render, isi `STOCKGUARD_ADMIN_PASSWORD` dengan kata sandi awal minimal 12 karakter. Nilainya disimpan sebagai secret dan hanya dipakai saat database pertama kali dibuat.
 
-Konfigurasi memakai service Starter dan disk 1 GB agar server tetap aktif dan data tidak hilang saat restart/deploy. Harga Render yang tercantum saat konfigurasi dibuat adalah sekitar US$7/bulan untuk service ditambah US$0.25/GB/bulan untuk disk; cek harga saat deploy karena biaya dapat berubah. SQLite menggunakan satu instance server.
+Paket gratis membuat service tidur setelah 15 menit tanpa aktivitas dan memakai filesystem sementara. SQLite dapat terhapus ketika service tidur, restart, atau deploy ulang. Konfigurasi ini cocok untuk demo; jangan masukkan data stok penting. SQLite menggunakan satu instance server.
 
 GitHub Pages hanya menyajikan frontend statis dan tidak menjalankan API Python atau SQLite. Deploy backend memakai Blueprint ini untuk mendapatkan alamat publik HTTPS.
 
