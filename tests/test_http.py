@@ -10,7 +10,7 @@ from urllib.error import HTTPError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
-from server import create_server
+from server import create_server, server_settings
 
 
 class HttpTests(unittest.TestCase):
@@ -54,6 +54,27 @@ class HttpTests(unittest.TestCase):
         status, _, body = self.request("/api/bootstrap", cookie=self.admin_cookie)
         self.assertEqual(status, 200)
         self.assertEqual(json.loads(body)["user"]["role"], "admin")
+
+    def test_server_settings_use_platform_port_and_require_a_production_admin_secret(self):
+        settings = server_settings({
+            "STOCKGUARD_ENV": "production",
+            "STOCKGUARD_HOST": "0.0.0.0",
+            "PORT": "10000",
+            "STOCKGUARD_DB": "/var/data/stockguard.db",
+            "STOCKGUARD_ADMIN_PASSWORD": "a-production-password-long-enough",
+        })
+        self.assertEqual(settings, {"host": "0.0.0.0", "port": 10000, "database_path": "/var/data/stockguard.db"})
+        with self.assertRaisesRegex(RuntimeError, "at least 12 characters"):
+            server_settings({"STOCKGUARD_ENV": "production", "STOCKGUARD_ADMIN_PASSWORD": "admin12345"})
+
+    def test_secure_session_cookie_can_be_enabled_for_public_https(self):
+        import os
+        from unittest.mock import patch
+
+        with patch.dict(os.environ, {"STOCKGUARD_COOKIE_SECURE": "true"}):
+            status, headers, _ = self.request("/api/login", "POST", {"username": "admin", "password": "admin12345"})
+        self.assertEqual(status, 200)
+        self.assertIn("; Secure", headers.get("Set-Cookie"))
 
     def test_application_static_files_are_served_without_authentication(self):
         status, headers, body = self.request("/")

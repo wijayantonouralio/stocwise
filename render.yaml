@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: stockwise
+    runtime: python
+    plan: starter
+    region: singapore
+    buildCommand: python -m py_compile server.py stockguard/*.py
+    startCommand: python server.py
+    healthCheckPath: /api/health
+    disk:
+      name: stockwise-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: STOCKGUARD_ENV
+        value: production
+      - key: STOCKGUARD_HOST
+        value: 0.0.0.0
+      - key: STOCKGUARD_DB
+        value: /var/data/stockguard.db
+      - key: STOCKGUARD_COOKIE_SECURE
+        value: "true"
+      - key: STOCKGUARD_ADMIN_PASSWORD
+        sync: false

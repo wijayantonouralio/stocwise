@@ -73,6 +73,24 @@ class StockGuardServer(ThreadingHTTPServer):
     allow_reuse_address = True
 
 
+def server_settings(environ=None):
+    environ = os.environ if environ is None else environ
+    if environ.get("STOCKGUARD_ENV", "").lower() == "production":
+        admin_password = environ.get("STOCKGUARD_ADMIN_PASSWORD", "")
+        if len(admin_password) < 12:
+            raise RuntimeError("STOCKGUARD_ADMIN_PASSWORD must be set to at least 12 characters in production")
+    return {
+        "host": environ.get("STOCKGUARD_HOST", "127.0.0.1"),
+        "port": int(environ.get("STOCKGUARD_PORT") or environ.get("PORT") or "8000"),
+        "database_path": environ.get("STOCKGUARD_DB", str(ROOT / "stockguard.db")),
+    }
+
+
+def session_cookie(token, max_age):
+    secure = "; Secure" if os.environ.get("STOCKGUARD_COOKIE_SECURE", "").lower() in {"1", "true", "yes"} else ""
+    return f"sg_session={token}; HttpOnly; SameSite=Strict; Path=/; Max-Age={max_age}{secure}"
+
+
 def create_server(database_path="stockguard.db", host="127.0.0.1", port=8000):
     app = StockGuard(Database(database_path))
 
@@ -307,11 +325,11 @@ def create_server(database_path="stockguard.db", host="127.0.0.1", port=8000):
                         return self._json(401, {"error": "Username atau kata sandi salah"})
                     token = secrets.token_urlsafe(32)
                     self.server.sessions[token] = {"user": user, "expires_at": time.time() + 43200}
-                    return self._json(200, {"user": user}, {"Set-Cookie": f"sg_session={token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=43200"})
+                    return self._json(200, {"user": user}, {"Set-Cookie": session_cookie(token, 43200)})
                 if path == "/api/logout":
                     token, _ = self._session_user()
                     self.server.sessions.pop(token, None)
-                    return self._json(200, {"ok": True}, {"Set-Cookie": "sg_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0"})
+                    return self._json(200, {"ok": True}, {"Set-Cookie": session_cookie("", 0)})
                 user = self._authorized()
                 actor = user["username"]
                 if path == "/api/reports":
@@ -368,10 +386,9 @@ def create_server(database_path="stockguard.db", host="127.0.0.1", port=8000):
 
 
 def main():
-    host = os.environ.get("STOCKGUARD_HOST", "127.0.0.1")
-    port = int(os.environ.get("STOCKGUARD_PORT", "8000"))
-    db_path = os.environ.get("STOCKGUARD_DB", str(ROOT / "stockguard.db"))
-    server = create_server(db_path, host, port)
+    settings = server_settings()
+    host = settings["host"]
+    server = create_server(settings["database_path"], host, settings["port"])
     print(f"StockGuard berjalan di http://{host}:{server.server_port}")
     print("Akun awal: admin / admin12345 (atur STOCKGUARD_ADMIN_PASSWORD sebelum menjalankan untuk mengganti kata sandi awal).")
     try:

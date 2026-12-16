@@ -45,6 +45,14 @@ python3 -m py_compile server.py stockguard/*.py
 node --check static/app.js
 ```
 
+## Deploy publik
+
+`render.yaml` menyiapkan Stockwise sebagai web service Python di region Singapore dengan SQLite pada persistent disk. Saat membuat Blueprint di Render, isi `STOCKGUARD_ADMIN_PASSWORD` dengan kata sandi awal minimal 12 karakter. Nilainya disimpan sebagai secret dan hanya dipakai saat database pertama kali dibuat.
+
+Konfigurasi memakai service Starter dan disk 1 GB agar server tetap aktif dan data tidak hilang saat restart/deploy. Harga Render yang tercantum saat konfigurasi dibuat adalah sekitar US$7/bulan untuk service ditambah US$0.25/GB/bulan untuk disk; cek harga saat deploy karena biaya dapat berubah. SQLite menggunakan satu instance server.
+
+GitHub Pages hanya menyajikan frontend statis dan tidak menjalankan API Python atau SQLite. Deploy backend memakai Blueprint ini untuk mendapatkan alamat publik HTTPS.
+
 ## Batas pemakaian
 
 Aplikasi ini dirancang untuk satu server lokal dan satu file SQLite. Sesi disimpan selama proses server berjalan. Untuk pemakaian jaringan produksi, perlu lapisan deployment dan kebijakan operasional tambahan.
